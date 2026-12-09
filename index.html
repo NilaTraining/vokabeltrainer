@@ -254,6 +254,8 @@ const avoid=k=>k.slice(0,-1)===Q.lastW;
 const r=Q.retry.findIndex(x=>x.at<=Q.n&&!avoid(x.k));if(r>=0)return Q.retry.splice(r,1)[0].k;
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 let c=keys.filter(k=>S.p[k]&&S.p[k].f>0&&!Q.asked.has(k)&&!avoid(k));if(c.length)return rnd(c);
+if(S.testMode!==false){c=keys.filter(k=>S.p[k]&&S.p[k].b<=1&&!Q.asked.has(k)&&!avoid(k));if(c.length)return rnd(c);
+for(const w of P){if(w.id===Q.lastW)continue;if(!S.p[w.id+">"]&&!S.p[w.id+"<"]&&!Q.asked.has(w.id+">")&&!Q.asked.has(w.id+"<"))return w.id+rnd([">","<"])}}
 c=keys.filter(k=>S.p[k]&&S.p[k].d<=TODAY&&!Q.asked.has(k)&&!avoid(k));if(c.length){const mb=Math.min(...c.map(boxOf));return rnd(c.filter(k=>boxOf(k)===mb))}
 if(Q.newC<15){for(const w of P){if(w.id===Q.lastW)continue;const miss=[">","<"].filter(d=>!S.p[w.id+d]&&!Q.asked.has(w.id+d));if(miss.length){Q.newC++;return w.id+rnd(miss)}}}
 c=keys.filter(k=>S.p[k]&&!Q.asked.has(k)&&!avoid(k));if(c.length){const mb=Math.min(...c.map(boxOf));return rnd(c.filter(k=>boxOf(k)===mb))}
@@ -307,11 +309,12 @@ app.innerHTML=`<header class="wrap head"><span class="doo" style="left:2%;top:22
 <span class="pill">${ICO.shield} ${S.freeze} Streak-Schutz</span><span class="pill">Rekord: ${S.best} Tage</span>${shieldMsg}</div></div>
 <div class="week">${weekHTML()}</div></div>
 <button class="go" data-act="start">${doneToday?"Noch eine Runde":"Los geht's – 5 Minuten"}</button>
-<p class="sub">${fehler?`Zuerst kommen ${fehler} ${fehler===1?"Wort":"Wörter"} aus der Fehlerkiste.`:"Neue und fällige Wörter, Deutsch ↔ Englisch gemischt."}</p>
+<p class="sub">${S.testMode!==false?"Test-Modus: Fehlerkiste und Fach 1 zuerst, dann nur neue Wörter. ":""}${fehler?`Zuerst kommen ${fehler} ${fehler===1?"Wort":"Wörter"} aus der Fehlerkiste.`:"Neue und fällige Wörter, Deutsch ↔ Englisch gemischt."}</p>
 <div class="box"><span class="tab b">Mein Karteikasten</span><div class="batt"><div class="cell">${SEG.map(([i,c,n,t])=>`<div class="seg" style="background:var(--${c})"><b>${cnt[i]}</b><span>${n} · ${t}</span></div>`).join("")}</div>
 <div class="legend"><p class="h">100 % = alle Wörter in Fach 5</p><p><span class="heart">♡</span> Richtig: Die Karte wandert ein Fach höher und kommt später wieder.</p><p><span class="heart">♡</span> Falsch: zurück in Fach 1.</p><p><span class="heart">♡</span> Fach 1 und 2: auswählen. Ab Fach 3: selbst schreiben.</p><p class="h">${cnt[0]} Karten noch neu</p><span style="color:var(--gD)">${LEAF}</span></div></div></div>
 <div class="box"><span class="tab p">Fehlerkiste</span><div class="fk"><span class="n">${fehler}</span><span class="note">Falsche Wörter kommen nach 3 Karten wieder und danach in jeder Runde zuerst – bis du sie an zwei Tagen richtig hattest.</span></div></div>
 <div class="box"><span class="tab l">Meine Sterne</span><div class="lvl"><span>Level ${L}: ${LV[L-1]}</span><span>${S.xp} Sterne</span></div><div class="bar"><i style="width:${L>=LV.length?100:into/3}%"></i></div><p class="note" style="margin:6px 0 0">${L>=LV.length?"Höchstes Level erreicht.":`Noch ${300-into} Sterne bis Level ${L+1}.`}</p></div>
+<div class="box"><span class="tab p">Test-Modus</span><p style="margin:0 0 10px">${S.testMode!==false?"An: Es kommen nur Fehlerkiste, Fach 1 und neue Wörter. Gut vor einem Test, damit alle Wörter einmal drankommen.":"Aus: normaler Karteikasten mit Wiederholungen."}</p><button class="chip" data-act="testmode" aria-pressed="${S.testMode!==false}">${S.testMode!==false?"✓ Test-Modus an":"Test-Modus aus"}</button></div>
 <div class="box"><span class="tab g">Was übe ich?</span><div class="chips">${UNITS.map(([u,n])=>`<button class="chip" data-unit="${u}" aria-pressed="${!!S.units[u]}">${S.units[u]?"✓ ":""}${n} · ${inUnit(u).length}</button>`).join("")}</div></div>
 ${(S.st.sessions>0&&TODAY-(S.bk||0)>=7)?`<div class="box"><span class="tab p">Sichern</span><p style="margin:0 0 10px">Schon eine Weile nicht gesichert. Kopiere den Sicherungscode in eine Notiz, damit kein Fortschritt verloren geht.</p><button class="btn2" data-act="settings" style="width:100%">Jetzt sichern</button></div>`:""}
 <div class="row2"><button class="btn2" data-act="list">${ICO.list} Wörter anhören</button><button class="btn2" data-act="settings">${ICO.gear} Einstellungen</button></div>
@@ -376,6 +379,7 @@ if(t.dataset.mc!=null&&Q&&Q.cur.state==="ask"){const g=Q.cur.opts[+t.dataset.mc]
 const a=t.dataset.act;
 if(a==="start")startSession();else if(a==="next")nextCard();else if(a==="idk")grade("wrong","");else if(a==="override")override();
 else if(a==="quit"){if(Q.n>0)finish();else{clearInterval(timer);Q=null;renderHome()}}
+else if(a==="testmode"){S.testMode=S.testMode===false;save();renderHome()}
 else if(a==="home")renderHome();else if(a==="list")renderList();else if(a==="settings")renderSettings();
 else if(a==="slow"){S.slow=!S.slow;save();renderSettings()}
 else if(a==="export"){S.bk=TODAY;save();const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));const ta=document.getElementById("code");ta.value=code;try{navigator.clipboard.writeText(code).then(()=>toast("Code kopiert"),()=>{ta.select();toast("Code markiert – bitte kopieren")})}catch(err){ta.select()}}
