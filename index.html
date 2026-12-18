@@ -787,20 +787,20 @@ let AC=null;function snd(kind){if(S.mute)return;try{AC=AC||new (window.AudioCont
 function confetti(n){if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;const cs=["#dde9cf","#f7e9b8","#d6e6ef","#e3dcf0","#f4dcd8","#f7d27a"];for(let i=0;i<(n||60);i++){const d=document.createElement("i");d.className="cf";d.style.left=Math.random()*100+"vw";d.style.background=cs[i%cs.length];d.style.animationDuration=(1.4+Math.random()*1.6)+"s";d.style.animationDelay=Math.random()*.4+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),3600)}}
 function qtoast(t){const d=document.createElement("div");d.className="qtoast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 const PIP='<svg width="74" height="74" viewBox="0 0 80 80" aria-hidden="true" fill="none" stroke="var(--line)" stroke-width="2.2" stroke-linejoin="round"><path d="M14 30 8 6l20 14M66 30l6-24-20 14" fill="#f4b9a3"/><path d="M40 18c17 0 28 12 28 28 0 14-12 26-28 26S12 60 12 46c0-16 11-28 28-28z" fill="#f4b9a3"/><path d="M40 46c8 0 18 4 20 12-4 8-11 12-20 12s-16-4-20-12c2-8 12-12 20-12z" fill="#fffefb"/><circle cx="30" cy="40" r="3.2" fill="var(--line)"/><circle cx="50" cy="40" r="3.2" fill="var(--line)"/><path d="M37 50h6l-3 3z" fill="var(--line)"/><path d="M34 57q6 5 12 0"/><circle cx="23" cy="49" r="3" fill="#f7d27a" stroke="none"/><circle cx="57" cy="49" r="3" fill="#f7d27a" stroke="none"/></svg>';
-const QUESTS=[["right20","20 Wörter richtig",20],["right25","25 Wörter richtig",25],["combo8","8 richtig hintereinander",8],["combo12","12 richtig hintereinander",12],["fix2","2 Wörter aus der Fehlerkiste befreien",2],["neu10","10 neue Wörter lernen",10],["stars175","175 Sterne sammeln",175]];
+const QUESTS=[["right30","30 Wörter richtig",30],["right40","40 Wörter richtig",40],["combo10","10 richtig hintereinander",10],["combo15","15 richtig hintereinander",15],["fix3","3 Wörter aus der Fehlerkiste befreien",3],["neu15","15 neue Wörter lernen",15],["stars300","300 Sterne sammeln",300]];
 function dayC(){if(!S.dc||S.dc.d!==TODAY)S.dc={d:TODAY,right:0,combo:0,fixed:0,neu:0,type:0,rounds:0,dic:0,perfect:0};return S.dc}
-function todaysQuests(){if(!S.q||S.q.d!==TODAY){const fk=Object.values(S.p).filter(x=>x&&x.f>0).length;let pool=QUESTS.filter(q=>q[0]!=="fix2"||fk>=2),seed=TODAY*9301+49297,pick=[];while(pick.length<3){seed=(seed*9301+49297)%233280;const q=pool[seed%pool.length];if(!pick.includes(q[0]))pick.push(q[0])}S.q={d:TODAY,ids:pick,done:[],chest:false}}return S.q}
-function qval(id){const c=dayC();return{right20:c.right,right25:c.right,combo8:c.combo,combo12:c.combo,fix2:c.fixed,neu10:c.neu,stars175:S.td===TODAY?S.tx:0}[id]||0}
+function todaysQuests(){if(!S.q||S.q.d!==TODAY){const fk=Object.values(S.p).filter(x=>x&&x.f>0).length;let pool=QUESTS.filter(q=>q[0]!=="fix3"||fk>=3),seed=TODAY*9301+49297,pick=[];while(pick.length<3){seed=(seed*9301+49297)%233280;const q=pool[seed%pool.length];if(!pick.includes(q[0]))pick.push(q[0])}S.q={d:TODAY,ids:pick,done:[],chest:false}}return S.q}
+function qval(id){const c=dayC();return{right30:c.right,right40:c.right,combo10:c.combo,combo15:c.combo,fix3:c.fixed,neu15:c.neu,stars300:S.td===TODAY?S.tx:0}[id]||0}
 function checkQuests(){const q=todaysQuests();q.ids.forEach(id=>{const Qd=QUESTS.find(x=>x[0]===id);if(!q.done.includes(id)&&qval(id)>=Qd[2]){q.done.push(id);S.mq=S.mq&&S.mq.m===monthKey()?S.mq:{m:monthKey(),n:0};S.mq.n++;snd("win");confetti(40);qtoast("Tagesaufgabe geschafft: "+Qd[1])}})}
 const monthKey=()=>{const d=new Date();return d.getFullYear()*12+d.getMonth()};
 function ringSVG(v,max){const p=Math.min(1,v/max),R=44,C=2*Math.PI*R;return`<svg class="ring" viewBox="0 0 110 110"><circle cx="55" cy="55" r="${R}" stroke="var(--hair)" stroke-width="12" fill="none"/>${p>0?`<circle cx="55" cy="55" r="${R}" stroke="${p>=1?"#a9cf8a":"#f7d27a"}" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 55 55)"/>`:""}<circle cx="55" cy="55" r="${R+6}" stroke="var(--line)" stroke-width="1.5" fill="none"/><circle cx="55" cy="55" r="${R-6}" stroke="var(--line)" stroke-width="1.5" fill="none"/><text x="55" y="58" text-anchor="middle" dominant-baseline="middle">${Math.min(v,999)}/${max}</text></svg>`}
 const CHEST='<svg width="56" height="48" viewBox="0 0 56 48" fill="none" stroke="var(--line)" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 20h44v24H6z" fill="#f7e9b8"/><path d="M6 20c0-10 8-16 22-16s22 6 22 16z" fill="#f4b9a3"/><path d="M24 20h8v10h-8z" fill="#f7d27a"/><path d="M6 30h44"/></svg>';
 function mascotMsg(){const c=dayC(),q=todaysQuests(),left=3-q.done.length;
-if(S.st.sessions===0)return"Hi, ich bin Pip. Zusammen schaffen wir jeden Tag 6 Minuten.";
+if(S.st.sessions===0)return"Hi, ich bin Pip. Zusammen schaffen wir jeden Tag 10 Minuten.";
 if(S.last!==TODAY&&S.streak>0)return`Deine Flamme brennt seit ${S.streak} ${S.streak===1?"Tag":"Tagen"}. Lass sie heute nicht ausgehen.`;
 if(q.chest)return"Alle Aufgaben geschafft. Du bist heute unschlagbar.";
 if(left===0)return"Deine Schatztruhe wartet. Mach sie auf.";
-if(S.td===TODAY&&S.tx>=150)return`Tagesziel geschafft. Noch ${left} ${left===1?"Aufgabe":"Aufgaben"} bis zur Schatztruhe.`;
+if(S.td===TODAY&&S.tx>=250)return`Tagesziel geschafft. Noch ${left} ${left===1?"Aufgabe":"Aufgaben"} bis zur Schatztruhe.`;
 return`Super gemacht heute. Noch ${left} ${left===1?"Aufgabe":"Aufgaben"} bis zur Schatztruhe.`}
 const SPARK='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></svg>';
 const LEAF='<svg width="40" height="54" viewBox="0 0 40 54" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 52C14 36 22 20 34 4"/><path d="M14 40c-8-2-11-8-10-13 6 1 10 6 10 13zM19 30c-1-8 3-13 8-14 1 6-3 11-8 14zM24 22c-7-3-9-9-7-14 6 2 8 8 7 14zM29 13c1-6 5-9 9-9-1 5-4 8-9 9z"/></svg>';
@@ -815,7 +815,7 @@ const boxOf=k=>(S.p[k]&&S.p[k].b)||0;
 const inUnit=u=>WORDS.filter(w=>w.u===u);
 const mastered=ws=>ws.filter(w=>boxOf(w.id+">")>=4&&boxOf(w.id+"<")>=4).length;
 const BADGES=[
-["first","Erste Runde","eine 6-Minuten-Runde geschafft",()=>S.st.sessions>=1,"#f7d27a"],
+["first","Erste Runde","eine 10-Minuten-Runde geschafft",()=>S.st.sessions>=1,"#f7d27a"],
 ["s3","3 Tage am Stück","Flamme brennt 3 Tage",()=>S.best>=3,"#f4b9a3"],
 ["s7","Eine ganze Woche","7 Tage Streak",()=>S.best>=7,"#f7d27a"],
 ["s14","Zwei Wochen","14 Tage Streak",()=>S.best>=14,"#f4b9a3"],
@@ -836,7 +836,7 @@ const INT={1:0,2:1,3:2,4:4,5:8};
 const pool=()=>WORDS.filter(w=>S.units[w.u]);
 let Q=null;
 function startSession(){if(!pool().length){toast("Bitte mindestens eine Unit auswählen.");return}
-const mult=S.boost?2:1;S.boost=false;save();Q={mult,lv0:lvl(),sid:Date.now(),el:0,len:360,n:0,right:0,wrong:0,xp:0,combo:0,retry:[],asked:new Set(),lastW:null,newC:0,bad:[],cur:null,done:false,timeUp:false,fixedNow:0};
+const mult=S.boost?2:1;S.boost=false;save();Q={mult,lv0:lvl(),sid:Date.now(),el:0,len:600,n:0,right:0,wrong:0,xp:0,combo:0,retry:[],asked:new Set(),lastW:null,newC:0,bad:[],cur:null,done:false,timeUp:false,fixedNow:0};
 nextCard();tick()}
 function pick(){const P=pool(),keys=[];P.forEach(w=>{keys.push(w.id+">",w.id+"<")});
 const avoid=k=>k.slice(0,-1)===Q.lastW;
@@ -846,7 +846,7 @@ let c=keys.filter(k=>S.p[k]&&S.p[k].f>0&&!Q.asked.has(k)&&!avoid(k));if(c.length
 if(S.testMode!==false){c=keys.filter(k=>S.p[k]&&S.p[k].b<=1&&!Q.asked.has(k)&&!avoid(k));if(c.length)return rnd(c);
 for(const w of P){if(w.id===Q.lastW)continue;if(!S.p[w.id+">"]&&!S.p[w.id+"<"]&&!Q.asked.has(w.id+">")&&!Q.asked.has(w.id+"<"))return w.id+rnd([">","<"])}}
 c=keys.filter(k=>S.p[k]&&S.p[k].d<=TODAY&&!Q.asked.has(k)&&!avoid(k));if(c.length){const mb=Math.min(...c.map(boxOf));return rnd(c.filter(k=>boxOf(k)===mb))}
-if(Q.newC<15){for(const w of P){if(w.id===Q.lastW)continue;const miss=[">","<"].filter(d=>!S.p[w.id+d]&&!Q.asked.has(w.id+d));if(miss.length){Q.newC++;return w.id+rnd(miss)}}}
+if(Q.newC<25){for(const w of P){if(w.id===Q.lastW)continue;const miss=[">","<"].filter(d=>!S.p[w.id+d]&&!Q.asked.has(w.id+d));if(miss.length){Q.newC++;return w.id+rnd(miss)}}}
 c=keys.filter(k=>S.p[k]&&!Q.asked.has(k)&&!avoid(k));if(c.length){const mb=Math.min(...c.map(boxOf));return rnd(c.filter(k=>boxOf(k)===mb))}
 c=keys.filter(k=>!avoid(k));return rnd(c.length?c:keys)}
 function nextCard(){if(Q.timeUp){finish();return}
@@ -892,16 +892,16 @@ const fehler=keys.filter(k=>S.p[k]&&S.p[k].f>0).length,doneToday=S.last===TODAY,
 const shieldMsg=S.shieldNote?`<span class="pill">${ICO.shield} Dein Schutz hat die Flamme gerettet</span>`:"";delete S.shieldNote;
 const SEG=[[5,"g","Fach 5","sitzt sicher"],[4,"y","Fach 4","fast geschafft"],[3,"b","Fach 3","jetzt wird getippt"],[2,"l","Fach 2","wird schon"],[1,"p","Fach 1","üben wir oft"]];
 app.innerHTML=`<header class="wrap head"><span class="doo" style="left:2%;top:22px">${SPARK}</span><span class="doo" style="right:4%;top:56px">${SPARK}</span>
-<h1>Mein Vokabel-Planer</h1><div class="ribbon">jeden Tag 6 Minuten · Schritt für Schritt</div></header>
+<h1>Mein Vokabel-Planer</h1><div class="ribbon">jeden Tag 10 Minuten · Schritt für Schritt</div></header>
 <main class="wrap">
 <div class="stars"><div class="tile f">${flame(S.streak>0||doneToday,S.streak)}<div class="num">${S.streak}</div><div class="lab">${S.streak===1?"Tag":"Tage"} in Folge</div></div>
 <div class="tile s">${STAR(96,"bigstar")}<div class="num">${S.xp}</div><div class="lab">Sterne gesammelt</div></div></div>
 <div class="lvbox"><div class="lvtop"><b>Level ${L}: ${LV[L-1]}</b><span>${L>=LV.length?"Höchstes Level":`noch ${need-into} ${STAR(18)} bis Level ${L+1}`}</span></div><div class="sbar"><i style="width:${L>=LV.length?100:into/need*100}%"></i></div>
 </div></div>
 <div class="mascot">${PIP}<div class="bubble">${mascotMsg()}</div></div>
-<button class="go" data-act="start">${doneToday?"Noch eine Runde":"Los geht's – 6 Minuten"}</button>
+<button class="go" data-act="start">${doneToday?"Noch eine Runde":"Los geht's – 10 Minuten"}</button>
 <p class="sub">${S.testMode!==false?"Test-Modus: Fehlerkiste und Fach 1 zuerst, dann nur neue Wörter. ":""}${fehler?`Zuerst kommen ${fehler} ${fehler===1?"Wort":"Wörter"} aus der Fehlerkiste.`:"Deutsch ↔ Englisch gemischt."}</p>
-<div class="box"><span class="tab g">Heute</span><div class="today2">${ringSVG(S.td===TODAY?S.tx:0,150)}<div><div class="hand" style="font-size:20px;margin-bottom:4px">Tagesziel: 150 Sterne ${S.boost?`<span class="boost">2× Sterne in der nächsten Runde</span>`:""}</div>
+<div class="box"><span class="tab g">Heute</span><div class="today2">${ringSVG(S.td===TODAY?S.tx:0,250)}<div><div class="hand" style="font-size:20px;margin-bottom:4px">Tagesziel: 250 Sterne ${S.boost?`<span class="boost">2× Sterne in der nächsten Runde</span>`:""}</div>
 ${todaysQuests().ids.map(id=>{const d=QUESTS.find(x=>x[0]===id),v=Math.min(qval(id),d[2]),ok=todaysQuests().done.includes(id);return`<div class="quest ${ok?"ok":""}"><span class="qb">${ok?"✓":""}</span><div><div class="t">${d[1]}</div><div class="pb"><i style="width:${v/d[2]*100}%"></i></div></div><small>${v}/${d[2]}</small></div>`}).join("")}</div></div>
 <div class="chest ${todaysQuests().chest?"open":""}">${CHEST}<div class="hand" style="font-size:18px">${todaysQuests().chest?"Truhe geöffnet: +50 Sterne und doppelte Sterne für die nächste Runde.":todaysQuests().done.length===3?"Alle 3 Aufgaben geschafft. Deine Schatztruhe ist bereit.":"Schaffe alle 3 Tagesaufgaben und öffne die Schatztruhe."}</div>${todaysQuests().done.length===3&&!todaysQuests().chest?`<button class="btn2" data-act="chest" style="background:var(--y)">Öffnen</button>`:""}</div>
 <p class="note" style="margin:8px 0 0">Aufgaben diesen Monat: ${S.mq&&S.mq.m===monthKey()?S.mq.n:0} von 60 für das Monatsabzeichen</p></div>
@@ -946,7 +946,7 @@ app.innerHTML=`<main class="wrap"><div class="qtop"><button class="x" data-act="
 <p class="hint" id="hint">${Q.timeUp?"Zeit ist um. Diese Karte noch, dann bist du fertig.":c.mode==="dic"?"Hör genau hin und schreib das Wort auf Englisch.":""}</p></main>`;
 const i=document.getElementById("inp");if(i)i.focus();const nx=document.getElementById("nx");if(nx)nx.focus()}
 function renderSummary(){view="sum";const tot=Q.right+Q.wrong,pct=tot?Math.round(Q.right/tot*100):0;
-app.innerHTML=`<header class="wrap sum">${Q.full&&Q.s0!==undefined&&S.streak>Q.s0?`<div class="grow">${flame(true,S.streak)}<span>${Q.s0}</span>→ ${S.streak}</div>`:flame(S.last===TODAY||S.streak>0,S.streak)}<h1>${Q.full?(Q.perfect?"Perfekte Runde":"Runde geschafft"):"Runde beendet"}</h1><p>${Q.full?Q.note.join(" "):"Für die Flamme zählen nur ganze 6-Minuten-Runden."}</p></header>
+app.innerHTML=`<header class="wrap sum">${Q.full&&Q.s0!==undefined&&S.streak>Q.s0?`<div class="grow">${flame(true,S.streak)}<span>${Q.s0}</span>→ ${S.streak}</div>`:flame(S.last===TODAY||S.streak>0,S.streak)}<h1>${Q.full?(Q.perfect?"Perfekte Runde":"Runde geschafft"):"Runde beendet"}</h1><p>${Q.full?Q.note.join(" "):"Für die Flamme zählen nur ganze 10-Minuten-Runden."}</p></header>
 <main class="wrap"><div class="stats"><div class="st"><b>${Q.right}</b>richtig</div><div class="st"><b>${pct}%</b>Treffer</div><div class="st"><b>+${Q.xp}</b>Sterne</div></div>
 ${lvl()>Q.lv0?`<div class="lvup">${STAR(40)} Level ${lvl()} erreicht: ${LV[lvl()-1]} ${STAR(40)}</div>`:""}
 ${Q.mult>1?`<div class="news">Doppelte Sterne aus der Schatztruhe waren aktiv.</div>`:""}${Q.perfect?`<div class="news">Keine Fehler: +20 Bonus-Sterne.</div>`:""}<div class="mascot">${PIP}<div class="bubble">${mascotMsg()}</div></div>
