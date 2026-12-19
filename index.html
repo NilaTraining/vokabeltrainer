@@ -727,14 +727,16 @@ const DIS={
 "u2:grandfather":["towel","fridge","carpet"]
 };
 Object.assign(SENT,SOV);
+
 const brk=w=>{const m=/\[(.+?)\]/.exec(SENT[w.id]||"");return m?m[1]:enShow(w)};
 const atStart=w=>/^\[/.test(SENT[w.id]||"");
 function clozeForm(x,start){let t=brk(x);if(atStart(x)&&!start&&/^[A-Z][a-z]/.test(t)&&!/^(I|Mrs|Mr|TV|VR)\b/.test(t))t=t[0].toLowerCase()+t.slice(1);if(start)t=t[0].toUpperCase()+t.slice(1);return t}
-function clozeOpts(w){const start=atStart(w),sol=clozeForm(w,start);if(DIS[w.id])return{sol,opts:[sol,...DIS[w.id]].sort(()=>Math.random()-.5)};let src=WORDS.filter(x=>x.id!==w.id&&SENT[x.id]&&x.u!=="num");const same=src.filter(x=>x.u===w.u);if(same.length>8)src=same;
+function clozeOpts(w){if(w.pair){const sol=(SENT[w.id].match(/\[(.+?)\]/g)||[]).map(x=>x.slice(1,-1)).join(" – ");return{sol,opts:[sol,...DIS[w.id]].sort(()=>Math.random()-.5)}}
+const start=atStart(w),sol=clozeForm(w,start);if(DIS[w.id])return{sol,opts:[sol,...DIS[w.id]].sort(()=>Math.random()-.5)};let src=WORDS.filter(x=>x.id!==w.id&&SENT[x.id]&&x.u!=="num");const same=src.filter(x=>x.u===w.u);if(same.length>8)src=same;
 const out=[sol],seen=new Set([sol.toLowerCase()]),acc=accepted(w,true);src.sort(()=>Math.random()-.5);for(const x of src){if(out.length>=4)break;const t=clozeForm(x,start);if(seen.has(t.toLowerCase())||acc.includes(vars(enShow(x),1)[0]))continue;seen.add(t.toLowerCase());out.push(t)}return{sol,opts:out.sort(()=>Math.random()-.5)}}
 const sentPlain=w=>(SENT[w.id]||"").replace(/\[|\]/g,"");
-const sentGap=w=>esc(SENT[w.id]).replace(/\[(.+?)\]/,'<span class="gap">______</span>');
-const sentMark=w=>esc(SENT[w.id]).replace(/\[(.+?)\]/,"<mark>$1</mark>");
+const sentGap=w=>esc(SENT[w.id]).replace(/\[(.+?)\]/g,'<span class="gap">______</span>');
+const sentMark=w=>esc(SENT[w.id]).replace(/\[(.+?)\]/g,"<mark>$1</mark>");
 const NUMW={13:"thirteen",14:"fourteen",15:"fifteen",16:"sixteen",17:"seventeen",18:"eighteen",19:"nineteen",20:"twenty",30:"thirty",40:"forty",50:"fifty",60:"sixty",70:"seventy",80:"eighty",90:"ninety"};
 const ONES=["","one","two","three","four","five","six","seven","eight","nine"];
 const NUMS=[];for(let n=13;n<=30;n++)NUMS.push(n);NUMS.push(40,50,60,70,80,90,100);
@@ -758,6 +760,42 @@ function accepted(w,toEn){if(toEn){const s=new Set();DE_BY[w.de].forEach(x=>vars
 function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let p=[];for(let j=0;j<=n;j++)p[j]=j;for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 function judge(w,toEn,input){const acc=accepted(w,toEn),x=strip(input,toEn);if(!x)return"wrong";if(acc.includes(x))return"right";const tol=x.length>=9?2:x.length>=4?1:0;if(tol&&acc.some(a=>lev(a,x)<=tol))return"near";return"wrong"}
 
+const PAIRDEF=[
+["u1:mum","u1:dad","My [mum] and my [dad] cook dinner together.",["towel – fridge","banana – carpet","oven – sink"]],
+["u2:mother","u2:father","My [mother] is a teacher and my [father] is a doctor.",["towel – fridge","banana – carpet","oven – sink"]],
+["u2:grandma","u2:grandpa","On Sundays we visit [grandma] and [grandpa].",["towel – fridge","banana – carpet","under – why"]],
+["u2:grandmother","u2:grandfather","My [grandmother] and my [grandfather] live on a farm.",["towel – fridge","banana – carpet","oven – sink"]],
+["u2:aunt","u2:uncle","My [aunt] and my [uncle] have got two dogs.",["towel – fridge","banana – carpet","oven – sink"]],
+["u2:son","u2:daughter","They have got a [son], Tom, and a [daughter], Lily.",["towel – fridge","banana – carpet","oven – sink"]],
+["u2:husband","u2:wife","Mr Green is Mrs Green's [husband], and she is his [wife].",["towel – fridge","banana – carpet","oven – sink"]],
+["u2:(big/little) sister","u2:(big/little) brother","My [little sister] is six and my [big brother] is fifteen.",["towel – fridge","banana – carpet","oven – sink"]],
+["u2:stepmother","u2:stepfather","Emma's [stepmother] is nice, and so is Tom's [stepfather].",["towel – fridge","banana – carpet","oven – sink"]],
+["u1:happy","u1:sad","I'm [happy] on my birthday and [sad] when it's over.",["under – why","towel – fridge","banana – carpet"]],
+["u1:polite","u1:rude","Saying please is [polite]. Shouting at people is [rude].",["under – why","towel – fridge","banana – carpet"]],
+["u1:behind","u1:in front of","The car is [behind] the house and the bike is [in front of] it.",["today – please","why – our","banana – towel"]],
+["u1:to buy","u2:to sell","I [buy] apples at the market. The farmer likes to [sell] them.",["sleep – sit","stare – sleep","under – why"]],
+["u1:to bring","u1:to take","Please [bring] me a drink, and [take] your shoes upstairs.",["sleep – sit","under – why","banana – towel"]],
+["u1:to look at","u1:to look for","[Look at] this photo! Now I must [look for] my keys.",["Sleep – sit","Under – why","Banana – towel"]],
+["u1:rubber","u1:ruler","I fix mistakes with my [rubber] and draw lines with my [ruler].",["banana – towel","fridge – carpet","oven – sink"]],
+["u1:pen","u1:pencil","I write in ink with my [pen] and draw with my [pencil].",["banana – towel","fridge – carpet","oven – sink"]],
+["u1:no","u1:not","There are [no] cats here, and I'm [not] sad about it.",["under – why","banana – towel","sleep – sit"]],
+["u2:bath","u2:bathroom","I have a hot [bath] in the [bathroom].",["banana – ruler","towel – pen","sleep – sit"]],
+["u2:sink","u2:washbasin","Wash the dishes in the kitchen [sink] and your hands at the [washbasin].",["banana – ruler","pen – carpet","sleep – sit"]],
+["u2:cooker","u2:oven","Cook the soup on the [cooker] and bake the cake in the [oven].",["banana – ruler","pen – carpet","sleep – sit"]],
+["u2:shelf, shelves","u2:bookshelf","My cup is on the kitchen [shelf] and my books are on the [bookshelf].",["banana – ruler","pen – carpet","sleep – sit"]],
+["u2:cupboard","u2:wardrobe","The plates are in the [cupboard] and the clothes are in the [wardrobe].",["banana – ruler","pen – carpet","sleep – sit"]],
+["n13","n30"],["n14","n40"],["n15","n50"],["n16","n60"],["n17","n70"],["n18","n80"],["n19","n90"]];
+const PAIRS=[],PAIR_OF={};
+PAIRDEF.forEach(([ia,ib,sen,dis])=>{const a=BYID[ia],b=BYID[ib];if(!a||!b)return;const id="p:"+ia+"+"+ib;
+const u=a.u==="num"?"num":(a.u==="u2"||b.u==="u2"?"u2":"u1");
+const pr={id,u,sc:"Paare",en:enShow(a)+" – "+enShow(b),de:a.de+" – "+b.de,tip:[a.tip,b.tip].filter(Boolean).join(" · "),pair:[a,b]};
+PAIRS.push(pr);BYID[id]=pr;PAIR_OF[ia]=id;PAIR_OF[ib]=id;if(sen){SENT[id]=sen;DIS[id]=dis}});
+const CARDS=[];{const added=new Set();WORDS.forEach(w=>{const pid=PAIR_OF[w.id];if(!pid)CARDS.push(w);else if(!added.has(pid)){added.add(pid);CARDS.push(BYID[pid])}})}
+function judgePair(w,input){const[a,b]=w.pair;let parts=input.split(/\s*(?:,|;|\/|&|–|\+|\band\b|\bund\b)\s*/).filter(x=>x.trim());
+if(parts.length===1){const sp=input.trim().split(/\s+/);if(sp.length===2)parts=sp}
+if(parts.length!==2)return"wrong";const rank={right:2,near:1,wrong:0};
+const sc=(x,y)=>Math.min(rank[judge(a,true,x)],rank[judge(b,true,y)]);const best=Math.max(sc(parts[0],parts[1]),sc(parts[1],parts[0]));return best===2?"right":best===1?"near":"wrong"}
+function numPairOpts(w){const[a,b]=w.pair,sol=enShow(a)+" – "+enShow(b),one=ONES[+a.de%10];const opts=[sol,enShow(b)+" – "+enShow(a),one+" – "+enShow(b),enShow(a)+" – "+one];return{sol,opts:opts.sort(()=>Math.random()-.5)}}
 /* ---------- Speicher ---------- */
 const KEY="vokabel-planer-v1";
 const fresh=()=>({units:{u1:true,u2:true,num:true},p:{},xp:0,streak:0,best:0,last:null,days:[],fz:[],freeze:0,badges:{},slow:false,st:{sessions:0,dic:0,combo:0,fixed:0,right:0}});
@@ -768,6 +806,8 @@ function dayNum(d){d=d||new Date();return Math.floor((d.getTime()-d.getTimezoneO
 const TODAY=dayNum();
 (function checkStreak(){if(S.last==null||S.streak<1)return;const gap=TODAY-S.last;if(gap<=1)return;const miss=gap-1;if(S.freeze>=miss){S.freeze-=miss;for(let d=S.last+1;d<TODAY;d++)S.fz.push(d);S.last=TODAY-1;S.shieldNote=miss}else{S.streak=0}save()})();
 
+(function migrate(){if(S.v2)return;WORDS.forEach(w=>{const a=S.p[w.id+">"],b=S.p[w.id+"<"];if(b&&(!a||(b.b||0)>(a.b||0)))S.p[w.id+">"]=b;delete S.p[w.id+"<"]});
+PAIRS.forEach(pr=>{const ra=S.p[pr.pair[0].id+">"],rb=S.p[pr.pair[1].id+">"];if(ra&&rb&&!S.p[pr.id+">"])S.p[pr.id+">"]=JSON.parse(JSON.stringify((ra.b||0)<=(rb.b||0)?ra:rb))});S.v2=1;save()})();
 /* ---------- Vorlesen ---------- */
 const canSpeak="speechSynthesis" in window&&typeof SpeechSynthesisUtterance!=="undefined";
 let VO={};
@@ -812,8 +852,8 @@ const LVT=[0,300,700,1200,1800,2500,3300,4200,5200,6300,7500,8800,10200,11700,13
 function addXP(g){S.xp+=g;if(S.td!==TODAY){S.td=TODAY;S.tx=0}S.tx+=g}
 const lvl=()=>{let l=1;while(l<LV.length&&S.xp>=LVT[l])l++;return l};
 const boxOf=k=>(S.p[k]&&S.p[k].b)||0;
-const inUnit=u=>WORDS.filter(w=>w.u===u);
-const mastered=ws=>ws.filter(w=>boxOf(w.id+">")>=4&&boxOf(w.id+"<")>=4).length;
+const inUnit=u=>CARDS.filter(w=>w.u===u);
+const mastered=ws=>ws.filter(w=>boxOf(w.id+">")>=4).length;
 const BADGES=[
 ["first","Erste Runde","eine 10-Minuten-Runde geschafft",()=>S.st.sessions>=1,"#f7d27a"],
 ["s3","3 Tage am Stück","Flamme brennt 3 Tage",()=>S.best>=3,"#f4b9a3"],
@@ -832,27 +872,27 @@ const BADGES=[
 function newBadges(){const out=[];BADGES.forEach(b=>{if(!S.badges[b[0]]&&b[3]()){S.badges[b[0]]=TODAY;out.push(b)}});return out}
 
 /* ---------- Abfrage-Logik ---------- */
-const INT={1:0,2:1,3:2,4:4,5:8};
-const pool=()=>WORDS.filter(w=>S.units[w.u]);
+const INT={1:0,2:1,3:3,4:7,5:14};
+const pool=()=>CARDS.filter(w=>S.units[w.u]);
 let Q=null;
 function startSession(){if(!pool().length){toast("Bitte mindestens eine Unit auswählen.");return}
 const mult=S.boost?2:1;S.boost=false;save();Q={mult,lv0:lvl(),sid:Date.now(),el:0,len:600,n:0,right:0,wrong:0,xp:0,combo:0,retry:[],asked:new Set(),lastW:null,newC:0,bad:[],cur:null,done:false,timeUp:false,fixedNow:0};
 nextCard();tick()}
-function pick(){const P=pool(),keys=[];P.forEach(w=>{keys.push(w.id+">",w.id+"<")});
+function pick(){const P=pool(),keys=P.map(w=>w.id+">");
 const avoid=k=>k.slice(0,-1)===Q.lastW;
 const r=Q.retry.findIndex(x=>x.at<=Q.n&&!avoid(x.k));if(r>=0)return Q.retry.splice(r,1)[0].k;
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 let c=keys.filter(k=>S.p[k]&&S.p[k].f>0&&!Q.asked.has(k)&&!avoid(k));if(c.length)return rnd(c);
 if(S.testMode!==false){c=keys.filter(k=>S.p[k]&&S.p[k].b<=1&&!Q.asked.has(k)&&!avoid(k));if(c.length)return rnd(c);
-for(const w of P){if(w.id===Q.lastW)continue;if(!S.p[w.id+">"]&&!S.p[w.id+"<"]&&!Q.asked.has(w.id+">")&&!Q.asked.has(w.id+"<"))return w.id+rnd([">","<"])}}
+for(const w of P){if(w.id===Q.lastW)continue;if(!S.p[w.id+">"]&&!Q.asked.has(w.id+">"))return w.id+">"}}
 c=keys.filter(k=>S.p[k]&&S.p[k].d<=TODAY&&!Q.asked.has(k)&&!avoid(k));if(c.length){const mb=Math.min(...c.map(boxOf));return rnd(c.filter(k=>boxOf(k)===mb))}
-if(Q.newC<25){for(const w of P){if(w.id===Q.lastW)continue;const miss=[">","<"].filter(d=>!S.p[w.id+d]&&!Q.asked.has(w.id+d));if(miss.length){Q.newC++;return w.id+rnd(miss)}}}
+if(Q.newC<25){for(const w of P){if(w.id===Q.lastW)continue;if(!S.p[w.id+">"]&&!Q.asked.has(w.id+">")){Q.newC++;return w.id+">"}}}
 c=keys.filter(k=>S.p[k]&&!Q.asked.has(k)&&!avoid(k));if(c.length){const mb=Math.min(...c.map(boxOf));return rnd(c.filter(k=>boxOf(k)===mb))}
 c=keys.filter(k=>!avoid(k));return rnd(c.length?c:keys)}
 function nextCard(){if(Q.timeUp){finish();return}
-const k=pick(),w=BYID[k.slice(0,-1)],toEn=k.slice(-1)===">",rec=S.p[k]||{};
-let mode=rec.t?"type":"mc";if(mode==="type"&&toEn&&canSpeak&&Math.random()<.3)mode="dic";
-const cloze=mode==="mc"&&!!SENT[w.id];const co=cloze?clozeOpts(w):null;Q.cur={k,w,toEn:cloze?true:toEn,cloze,mode,state:"ask",sol:co?co.sol:null,opts:co?co.opts:mode==="mc"?options(w,toEn):null};Q.asked.add(k);Q.lastW=w.id;renderQuiz();
+const k=pick(),w=BYID[k.slice(0,-1)],toEn=true,rec=S.p[k]||{};
+let mode=(rec.b||0)>=3?"type":"mc";if(mode==="type"&&!w.pair&&canSpeak&&Math.random()<.3)mode="dic";
+const cloze=mode==="mc"&&!!SENT[w.id];const co=cloze?clozeOpts(w):(mode==="mc"&&w.pair?numPairOpts(w):null);Q.cur={k,w,toEn:cloze?true:toEn,cloze,mode,state:"ask",sol:co?co.sol:null,opts:co?co.opts:mode==="mc"?options(w,toEn):null};Q.asked.add(k);Q.lastW=w.id;renderQuiz();
 if(mode==="dic")setTimeout(()=>say(w.en,"en"),250)}
 function options(w,toEn){const ans=toEn?enShow(w):w.de,acc=accepted(w,toEn);
 let src=WORDS.filter(x=>x.id!==w.id&&(w.u==="num"?x.u==="num":x.u!=="num"));const same=src.filter(x=>x.u===w.u);if(same.length>8)src=same;
@@ -866,7 +906,7 @@ if(c.mode==="dic")S.st.dic++;
 const sameSess=rec.ws===Q.sid;
 if(rec.f>0&&!sameSess){rec.f--;if(!rec.f){g+=10;S.st.fixed++;DC.fixed++;Q.fixedNow++;c.freed=true}}
 if(!sameSess)rec.b=Math.min(5,(rec.b||1)+1);else rec.b=Math.max(rec.b,1);
-rec.d=TODAY+INT[rec.b];if(rec.b>=3)rec.t=1;
+rec.d=TODAY+(rec.b===5&&old&&old.b===5&&!sameSess?30:INT[rec.b]);if(rec.b>=3)rec.t=1;
 if(Q.combo%5===0){g+=10;c.comboBonus=true}g*=Q.mult;Q.xp+=g;addXP(g);c.gain=g}
 else{Q.wrong++;Q.combo=0;rec.b=1;rec.f=2;rec.ws=Q.sid;rec.d=TODAY;rec.w=(rec.w||0)+1;Q.retry.push({k,at:Q.n+3});if(!Q.bad.includes(k))Q.bad.push(k)}
 S.p[k]=rec;c.ok=ok;c.state="fb";checkQuests();save();renderQuiz();
@@ -886,7 +926,7 @@ const app=document.getElementById("app");
 let view="home";
 function toast(t){const d=document.createElement("div");d.textContent=t;d.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;z-index:9";document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function weekHTML(){const n=["So","Mo","Di","Mi","Do","Fr","Sa"];let h="";for(let i=6;i>=0;i--){const d=TODAY-i,dt=new Date();dt.setDate(dt.getDate()-i);const done=S.days.includes(d),fz=S.fz.includes(d);h+=`<div class="day">${n[dt.getDay()]}<div class="dot ${done?"done":fz?"fz":""} ${i===0?"today":""}">${done?'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/></svg>':fz?ICO.shield:""}</div></div>`}return h}
-function renderHome(){view="home";const P=pool(),keys=[];P.forEach(w=>keys.push(w.id+">",w.id+"<"));
+function renderHome(){view="home";const P=pool(),keys=P.map(w=>w.id+">");
 const cnt=[0,0,0,0,0,0];keys.forEach(k=>cnt[boxOf(k)]++);const mx=Math.max(1,...cnt);
 const fehler=keys.filter(k=>S.p[k]&&S.p[k].f>0).length,doneToday=S.last===TODAY,L=lvl(),into=S.xp-LVT[L-1],need=L<LV.length?LVT[L]-LVT[L-1]:1;
 const shieldMsg=S.shieldNote?`<span class="pill">${ICO.shield} Dein Schutz hat die Flamme gerettet</span>`:"";delete S.shieldNote;
@@ -900,7 +940,7 @@ app.innerHTML=`<header class="wrap head"><span class="doo" style="left:2%;top:22
 </div></div>
 <div class="mascot">${PIP}<div class="bubble">${mascotMsg()}</div></div>
 <button class="go" data-act="start">${doneToday?"Noch eine Runde":"Los geht's – 10 Minuten"}</button>
-<p class="sub">${S.testMode!==false?"Test-Modus: Fehlerkiste und Fach 1 zuerst, dann nur neue Wörter. ":""}${fehler?`Zuerst kommen ${fehler} ${fehler===1?"Wort":"Wörter"} aus der Fehlerkiste.`:"Deutsch ↔ Englisch gemischt."}</p>
+<p class="sub">${S.testMode!==false?"Test-Modus: Fehlerkiste und Fach 1 zuerst, dann nur neue Wörter. ":""}${fehler?`Zuerst kommen ${fehler} ${fehler===1?"Wort":"Wörter"} aus der Fehlerkiste.`:"Lückensätze und Schreiben auf Englisch."}</p>
 <div class="box"><span class="tab g">Heute</span><div class="today2">${ringSVG(S.td===TODAY?S.tx:0,250)}<div><div class="hand" style="font-size:20px;margin-bottom:4px">Tagesziel: 250 Sterne ${S.boost?`<span class="boost">2× Sterne in der nächsten Runde</span>`:""}</div>
 ${todaysQuests().ids.map(id=>{const d=QUESTS.find(x=>x[0]===id),v=Math.min(qval(id),d[2]),ok=todaysQuests().done.includes(id);return`<div class="quest ${ok?"ok":""}"><span class="qb">${ok?"✓":""}</span><div><div class="t">${d[1]}</div><div class="pb"><i style="width:${v/d[2]*100}%"></i></div></div><small>${v}/${d[2]}</small></div>`}).join("")}</div></div>
 <div class="chest ${todaysQuests().chest?"open":""}">${CHEST}<div class="hand" style="font-size:18px">${todaysQuests().chest?"Truhe geöffnet: +50 Sterne und doppelte Sterne für die nächste Runde.":todaysQuests().done.length===3?"Alle 3 Aufgaben geschafft. Deine Schatztruhe ist bereit.":"Schaffe alle 3 Tagesaufgaben und öffne die Schatztruhe."}</div>${todaysQuests().done.length===3&&!todaysQuests().chest?`<button class="btn2" data-act="chest" style="background:var(--y)">Öffnen</button>`:""}</div>
@@ -919,13 +959,13 @@ ${(S.st.sessions>0&&TODAY-(S.bk||0)>=7)?`<div class="box"><span class="tab p">Si
 ${saveOk?"":`<p class="note">Dieser Browser erlaubt kein Speichern. Der Fortschritt geht beim Schließen verloren.</p>`}
 <div class="motto">♡ Jeden Tag ein bisschen ist besser als alles auf einmal ♡</div></main>`;save()}
 function renderQuiz(){view="quiz";const c=Q.cur,w=c.w,r=Math.max(0,Math.ceil(Q.len-Q.el));
-const label=c.cloze?"Welches Wort passt in die Lücke?":c.mode==="dic"?"Hör-Diktat":c.toEn?"Deutsch → Englisch":"Englisch → Deutsch";
-const prompt=c.cloze?`<div class="ctx"><div class="sen">${c.state==="ask"?sentGap(w):sentMark(w)}</div>${c.state==="ask"&&!c.hint?`<button class="hintbtn" data-act="hint">Hilfe: deutsches Wort zeigen</button>`:`<div class="hintde">${esc(w.de)}</div>`}</div>`:c.mode==="dic"?`<button class="spk lg" data-say="${esc(w.en)}" data-lang="en" aria-label="Nochmal hören">${ICO.spk.replace(/26/g,"44")}</button>`:c.toEn?`<span class="big">${esc(w.de)}</span>`:`<span class="big">${esc(enShow(w))}</span>${spkBtn(w.en,"en")}`;
+const label=c.cloze?(w.pair?"Welche Wörter passen in die Lücken?":"Welches Wort passt in die Lücke?"):c.mode==="dic"?"Hör-Diktat":c.toEn?"Deutsch → Englisch":"Englisch → Deutsch";
+const prompt=c.cloze?`<div class="ctx"><div class="sen">${c.state==="ask"?sentGap(w):sentMark(w)}</div>${c.state==="ask"&&!c.hint?`<button class="hintbtn" data-act="hint">Hilfe: ${w.pair?"deutsche Wörter":"deutsches Wort"} zeigen</button>`:`<div class="hintde">${esc(w.de)}</div>`}</div>`:c.mode==="dic"?`<button class="spk lg" data-say="${esc(w.en)}" data-lang="en" aria-label="Nochmal hören">${ICO.spk.replace(/26/g,"44")}</button>`:c.toEn?`<span class="big">${esc(w.de)}</span>`:`<span class="big">${esc(enShow(w))}</span>${spkBtn(w.en,"en")}`;
 const box=boxOf(c.k),fehler=S.p[c.k]&&S.p[c.k].f>0;
 let body="";
 if(c.state==="ask"){
  if(c.mode==="mc")body=`<div class="mc">${c.opts.map((o,i)=>`<button data-mc="${i}">${esc(o)}</button>`).join("")}</div>`;
- else body=`<form class="ans" id="af"><input id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="${c.toEn?(w.u==="num"&&!c.toEn?"als Zahl":"auf Englisch"):(w.u==="num"?"als Zahl, z. B. 23":"auf Deutsch")}" aria-label="Antwort"><button class="ok" type="submit">Prüfen</button></form>
+ else body=`<form class="ans" id="af"><input id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="${w.pair?"beide Wörter auf Englisch, mit Komma":c.toEn?(w.u==="num"&&!c.toEn?"als Zahl":"auf Englisch"):(w.u==="num"?"als Zahl, z. B. 23":"auf Deutsch")}" aria-label="Antwort"><button class="ok" type="submit">Prüfen</button></form>
  <button class="link" data-act="idk">Weiß ich nicht</button>`}
 else{
  const sol=c.sol||(c.toEn?enShow(w):w.de);
@@ -959,7 +999,7 @@ const col=b=>["var(--card)","var(--p)","var(--l)","var(--b)","var(--y)","var(--g
 app.innerHTML=`<main class="wrap"><div class="lh"><h2>Wörter anhören</h2><button class="btn2" data-act="home">Zurück</button></div>
 ${canSpeak?"":`<p class="note">Dieser Browser kann leider nicht vorlesen.</p>`}
 <p class="note">Der Punkt zeigt, wie sicher das Wort sitzt: leer = neu, rosa Fach 1, lila 2, blau 3, gelb 4, grün Fach 5.</p>
-${UNITS.map(([u,n])=>`<h2 style="margin-top:20px">${n}</h2>`+groups.filter(g=>g.u===u).map(g=>`<details ${g===groups[0]?"open":""}><summary>${esc(g.sc)} · ${g.ws.length}</summary><ul class="wl">${g.ws.map(w=>{const b=Math.min(boxOf(w.id+">"),boxOf(w.id+"<"));return`<li><span class="e"><span class="lvdot" style="background:${col(b)}"></span>${esc(enShow(w))}</span><span>${esc(w.de)}</span>${spkBtn(w.en,"en","s")}</li>`}).join("")}</ul></details>`).join("")).join("")}
+${UNITS.map(([u,n])=>`<h2 style="margin-top:20px">${n}</h2>`+groups.filter(g=>g.u===u).map(g=>`<details ${g===groups[0]?"open":""}><summary>${esc(g.sc)} · ${g.ws.length}</summary><ul class="wl">${g.ws.map(w=>{const b=boxOf((PAIR_OF[w.id]||w.id)+">");return`<li><span class="e"><span class="lvdot" style="background:${col(b)}"></span>${esc(enShow(w))}</span><span>${esc(w.de)}</span>${spkBtn(w.en,"en","s")}</li>`}).join("")}</ul></details>`).join("")).join("")}
 <div style="height:30px"></div></main>`}
 function renderSettings(){view="settings";
 app.innerHTML=`<main class="wrap"><div class="lh"><h2>Einstellungen</h2><button class="btn2" data-act="home">Zurück</button></div>
@@ -989,7 +1029,7 @@ else if(a==="slow"){S.slow=!S.slow;save();renderSettings()}
 else if(a==="export"){S.bk=TODAY;save();const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));const ta=document.getElementById("code");ta.value=code;try{navigator.clipboard.writeText(code).then(()=>toast("Code kopiert"),()=>{ta.select();toast("Code markiert – bitte kopieren")})}catch(err){ta.select()}}
 else if(a==="import"){try{const o=JSON.parse(decodeURIComponent(escape(atob(document.getElementById("code").value.trim()))));if(!o.p)throw 0;S=Object.assign(fresh(),o);save();toast("Fortschritt geladen");renderHome()}catch(err){toast("Der Code passt nicht.")}}
 else if(a==="reset"){if(t.dataset.sure){S=fresh();save();toast("Zurückgesetzt");renderHome()}else{t.dataset.sure="1";t.textContent="Wirklich alles löschen?"}}});
-document.addEventListener("submit",e=>{e.preventDefault();if(!Q||Q.cur.state!=="ask")return;const v=document.getElementById("inp").value;if(!v.trim()){toast("Schreib etwas oder tippe auf „Weiß ich nicht“.");return}const c=Q.cur;grade(judge(c.w,c.toEn,v),v)});
+document.addEventListener("submit",e=>{e.preventDefault();if(!Q||Q.cur.state!=="ask")return;const v=document.getElementById("inp").value;if(!v.trim()){toast("Schreib etwas oder tippe auf „Weiß ich nicht“.");return}const c=Q.cur;grade(c.w.pair?judgePair(c.w,v):judge(c.w,c.toEn,v),v)});
 document.addEventListener("keydown",e=>{if(view==="quiz"&&Q&&Q.cur.state==="fb"&&e.key==="Enter"&&e.target.tagName!=="BUTTON"){e.preventDefault();nextCard()}});
 renderHome();
 }
